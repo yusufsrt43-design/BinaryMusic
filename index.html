@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binary Soundscape</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.all.min.js"></script>
+    <style>
+        body {
+            background-color: #0b0f1a;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass {
+            background: rgba(22, 32, 51, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .instr-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .instr-btn.active {
+            background: linear-gradient(to bottom right, #06b6d4, #3b82f6);
+            color: white;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+            transform: scale(1.05);
+        }
+        #waterfall-canvas {
+            image-rendering: pixelated;
+            width: 100%;
+            height: 100%;
+            border-radius: 1.5rem;
+        }
+        .loader {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #06b6d4;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-6 flex flex-col items-center justify-start gap-6">
+
+    <div class="max-w-7xl w-full space-y-6">
+        
+        <!-- ÜST PANEL: Binary Waterfall -->
+        <div class="glass rounded-[2.5rem] p-3 h-72 md:h-[400px] shadow-2xl relative overflow-hidden">
+            <div class="absolute top-6 left-6 z-10 flex gap-2">
+                <div class="bg-black/60 px-3 py-1 rounded-full text-[10px] font-mono text-cyan-400 uppercase tracking-widest border border-white/10 backdrop-blur-md">
+                    Live Data Stream
+                </div>
+                <div id="status-tag" class="hidden px-3 py-1 bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 rounded-full text-[10px] animate-pulse">
+                    İŞLENİYOR...
+                </div>
+            </div>
+            <canvas id="waterfall-canvas"></canvas>
+        </div>
+
+        <!-- ORTA PANEL: Ayarlar ve Enstrümanlar -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="space-y-4">
+                <div id="drop-zone" class="glass rounded-3xl p-6 text-center hover:border-cyan-500 transition-all cursor-pointer group bg-slate-900/40 border-dashed border-2 border-slate-700 h-full flex flex-col justify-center items-center">
+                    <input type="file" id="file-input" class="hidden">
+                    <svg class="h-10 w-10 text-slate-500 group-hover:text-cyan-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <p id="file-name" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Dosya Yükle</p>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl p-6 space-y-4">
+                <label class="text-[11px] uppercase font-black text-slate-500 tracking-[0.2em] block">Enstrüman Karakterleri</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button class="instr-btn active p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="sine">Sine</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="square">8-Bit</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="saw">Saw</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="triangle">Triangle</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="powerbass">Bass</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="crystal">Crystal</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="organ">Organ</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="acid">Acid</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="pluck">Pluck</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="ufo">UFO</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="metallic">Metal</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="wind">Wind</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="mallet">Mallet</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="bell">Bell</button>
+                    <button class="instr-btn p-2 rounded-xl bg-slate-800 text-[10px] font-bold" data-instr="fm">FM Synth</button>
+                </div>
+            </div>
+
+            <div class="glass rounded-3xl p-6 space-y-6">
+                <div class="space-y-4">
+                    <label class="text-[11px] uppercase font-black text-slate-500 tracking-[0.2em] block">Müzikal Gam</label>
+                    <select id="scale-select" class="w-full bg-slate-900 border border-slate-700 rounded-2xl p-3 text-sm focus:ring-2 focus:ring-cyan-500 outline-none">
+                        <option value="pentatonic">Pentatonik (Dengeli)</option>
+                        <option value="major">Do Majör (Neşeli)</option>
+                        <option value="minor">La Minör (Melankolik)</option>
+                        <option value="cyberpunk">Cyberpunk (Sert)</option>
+                        <option value="oriental">Oryantal (Egzotik)</option>
+                    </select>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex justify-between">
+                        <label class="text-[11px] uppercase font-black text-slate-500 tracking-[0.2em]">Tempo</label>
+                        <span id="bpm-display" class="text-xs font-mono text-cyan-400">160 BPM</span>
+                    </div>
+                    <input type="range" id="bpm-slider" min="80" max="1000" value="160" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- ALT PANEL: Master Kontrol Barı -->
+        <div class="glass rounded-[2rem] p-4 flex flex-wrap md:flex-nowrap items-center gap-4 shadow-xl border-t-2 border-cyan-500/20">
+            <!-- Kayıt Kontrolleri -->
+            <div class="flex flex-col gap-2">
+                <button id="record-musical-btn" class="px-4 py-2 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all font-bold text-[10px] flex items-center gap-2 uppercase tracking-wider">
+                    <span class="h-2 w-2 bg-red-500 rounded-full"></span> Müzikal Kaydet
+                </button>
+                <button id="record-raw-btn" class="px-4 py-2 rounded-xl border border-purple-500/30 text-purple-400 hover:bg-purple-500/10 transition-all font-bold text-[10px] flex items-center gap-2 uppercase tracking-wider">
+                    <span class="h-2 w-2 bg-purple-500 rounded-full"></span> Ham Ses Kaydet
+                </button>
+            </div>
+            
+            <div id="converting-status" class="hidden flex items-center gap-2 text-[10px] text-cyan-400 px-4">
+                <div class="loader"></div> MP3 HAZIRLANIYOR...
+            </div>
+
+            <a id="download-link" class="hidden px-6 py-4 rounded-2xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs transition-all uppercase shadow-lg shadow-green-900/20">
+                MP3 İNDİR
+            </a>
+
+            <div class="hidden md:block h-12 w-px bg-slate-700 mx-2"></div>
+
+            <!-- Oynatma Aksiyonları -->
+            <div class="flex-grow flex gap-3">
+                <button id="play-btn" disabled class="flex-grow bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 disabled:opacity-20 font-black py-4 rounded-2xl shadow-lg transition-all active:scale-95 uppercase tracking-widest text-sm text-white">
+                    Müzikal Çal
+                </button>
+                <button id="raw-play-btn" disabled class="px-6 py-4 bg-purple-600/80 hover:bg-purple-500 disabled:opacity-20 rounded-2xl text-xs font-black transition-all uppercase text-white">
+                    Ham Ses Çal
+                </button>
+                <button id="stop-btn" class="px-8 py-4 bg-slate-800 hover:bg-red-600/80 rounded-2xl transition-all uppercase text-xs font-bold border border-white/5">
+                    Durdur
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-black/40 rounded-3xl h-12 flex items-end justify-between px-6 py-2 border border-white/5" id="audio-visualizer"></div>
+
+    </div>
+
+    <script>
+        const SCALES = {
+            pentatonic: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81],
+            major: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79],
+            minor: [60, 62, 63, 65, 67, 68, 70, 72, 74, 75, 77, 79],
+            cyberpunk: [48, 50, 51, 54, 55, 58, 60, 62, 63, 66, 67, 70],
+            oriental: [60, 61, 64, 65, 67, 68, 71, 72]
+        };
+
+        let audioCtx = null;
+        let fileData = null;
+        let isPlaying = false;
+        let isRawPlaying = false;
+        let currentByteIndex = 0;
+        let playInterval = null;
+        let currentInstr = 'sine';
+        let recorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let streamDest = null;
+        let rawBufferSource = null;
+
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const fileName = document.getElementById('file-name');
+        const playBtn = document.getElementById('play-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const rawPlayBtn = document.getElementById('raw-play-btn');
+        const scaleSelect = document.getElementById('scale-select');
+        const bpmSlider = document.getElementById('bpm-slider');
+        const bpmDisplay = document.getElementById('bpm-display');
+        const recordMusicalBtn = document.getElementById('record-musical-btn');
+        const recordRawBtn = document.getElementById('record-raw-btn');
+        const downloadLink = document.getElementById('download-link');
+        const convertingStatus = document.getElementById('converting-status');
+        const waterfallCanvas = document.getElementById('waterfall-canvas');
+        const ctxW = waterfallCanvas.getContext('2d', { alpha: false });
+        const audioVis = document.getElementById('audio-visualizer');
+
+        waterfallCanvas.width = 1200;
+        waterfallCanvas.height = 600;
+
+        for (let i = 0; i < 60; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'w-1 bg-cyan-500/20 rounded-full transition-all';
+            bar.style.height = '10%';
+            audioVis.appendChild(bar);
+        }
+        const bars = audioVis.querySelectorAll('div');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFile);
+        bpmSlider.addEventListener('input', (e) => {
+            bpmDisplay.innerText = `${e.target.value} BPM`;
+            if (isPlaying) { stopPlayback(); startPlayback(); }
+        });
+
+        document.querySelectorAll('.instr-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.instr-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentInstr = btn.dataset.instr;
+            });
+        });
+
+        playBtn.addEventListener('click', () => isPlaying ? stopPlayback() : startPlayback());
+        rawPlayBtn.addEventListener('click', () => isRawPlaying ? stopRawPlayback() : startRawPlayback());
+        stopBtn.addEventListener('click', () => { 
+            stopPlayback(); 
+            stopRawPlayback(); 
+            if(isRecording) stopRecordingInternal();
+        });
+
+        recordMusicalBtn.addEventListener('click', () => startRecordingProcess('musical'));
+        recordRawBtn.addEventListener('click', () => startRecordingProcess('raw'));
+
+        function handleFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            fileName.innerText = file.name.toUpperCase();
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                fileData = new Uint8Array(event.target.result);
+                playBtn.disabled = false;
+                rawPlayBtn.disabled = false;
+                drawInitialWaterfall();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+                streamDest = audioCtx.createMediaStreamDestination();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function drawInitialWaterfall() {
+            if (!fileData) return;
+            const cols = 60, rows = 30;
+            const cellW = waterfallCanvas.width / cols, cellH = waterfallCanvas.height / rows;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const idx = (r * cols + c) * 3;
+                    if (idx + 2 < fileData.length) {
+                        ctxW.fillStyle = `rgb(${fileData[idx]}, ${fileData[idx+1]}, ${fileData[idx+2]})`;
+                        ctxW.fillRect(c * cellW, r * cellH, cellW, cellH);
+                    }
+                }
+            }
+        }
+
+        function updateWaterfall(startIndex) {
+            const step = 8;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = waterfallCanvas.width;
+            tempCanvas.height = waterfallCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(waterfallCanvas, 0, -step);
+            ctxW.clearRect(0,0,waterfallCanvas.width, waterfallCanvas.height);
+            ctxW.drawImage(tempCanvas, 0, 0);
+            const cols = 60, cellW = waterfallCanvas.width / cols, y = waterfallCanvas.height - step;
+            for (let c = 0; c < cols; c++) {
+                const idx = startIndex + (c * 3);
+                if (idx + 2 < fileData.length) {
+                    ctxW.fillStyle = `rgb(${fileData[idx]}, ${fileData[idx+1]}, ${fileData[idx+2]})`;
+                    ctxW.fillRect(c * cellW, y, cellW, step);
+                }
+            }
+        }
+
+        function startRawPlayback() {
+            if (!fileData || isRawPlaying) return;
+            initAudio();
+            isRawPlaying = true;
+            rawPlayBtn.innerText = "DURDUR";
+            document.getElementById('status-tag').classList.remove('hidden');
+            const buffer = audioCtx.createBuffer(1, fileData.length, 44100);
+            const channelData = buffer.getChannelData(0);
+            for (let i = 0; i < fileData.length; i++) {
+                channelData[i] = (fileData[i] / 128.0) - 1.0;
+            }
+            rawBufferSource = audioCtx.createBufferSource();
+            rawBufferSource.buffer = buffer;
+            rawBufferSource.connect(audioCtx.destination);
+            rawBufferSource.connect(streamDest);
+            rawBufferSource.onended = () => {
+                stopRawPlayback();
+                if(isRecording) stopRecordingInternal();
+            };
+            rawBufferSource.start();
+            let rawIdx = 0;
+            const rawAnim = setInterval(() => {
+                if (!isRawPlaying) { clearInterval(rawAnim); return; }
+                updateWaterfall(rawIdx);
+                rawIdx = (rawIdx + 150) % fileData.length;
+            }, 40);
+        }
+
+        function stopRawPlayback() {
+            isRawPlaying = false;
+            rawPlayBtn.innerText = "HAM SES ÇAL";
+            if (rawBufferSource) { try { rawBufferSource.stop(); } catch(e){} }
+            document.getElementById('status-tag').classList.add('hidden');
+        }
+
+        function startPlayback() {
+            if (!fileData || isPlaying) return;
+            initAudio();
+            isPlaying = true;
+            currentByteIndex = 0;
+            playBtn.innerText = "DURDUR";
+            document.getElementById('status-tag').classList.remove('hidden');
+            const bpm = parseInt(bpmSlider.value);
+            const intervalMs = (60 / bpm) * 1000;
+            playInterval = setInterval(() => {
+                if (currentByteIndex >= fileData.length) { 
+                    stopPlayback(); 
+                    if(isRecording) stopRecordingInternal();
+                    return; 
+                }
+                const byteValue = fileData[currentByteIndex];
+                const selectedScale = SCALES[scaleSelect.value];
+                const freq = midiToFreq(selectedScale[byteValue % selectedScale.length]);
+                playMusicalNote(freq);
+                updateWaterfall(currentByteIndex);
+                const barIdx = Math.floor(Math.random() * bars.length);
+                bars[barIdx].style.height = `${20 + (byteValue/255)*80}%`;
+                bars[barIdx].style.backgroundColor = `rgba(${byteValue}, 182, 212, 0.8)`;
+                setTimeout(() => { 
+                    bars[barIdx].style.height = '10%'; 
+                    bars[barIdx].style.backgroundColor = '';
+                }, 150);
+                currentByteIndex += Math.ceil(fileData.length / 400) || 1;
+            }, intervalMs);
+        }
+
+        function stopPlayback() {
+            isPlaying = false;
+            clearInterval(playInterval);
+            playBtn.innerText = "MÜZİKAL ÇAL";
+            document.getElementById('status-tag').classList.add('hidden');
+        }
+
+        function playMusicalNote(freq) {
+            const now = audioCtx.currentTime;
+            const g = audioCtx.createGain();
+            g.connect(audioCtx.destination);
+            g.connect(streamDest);
+            const osc = audioCtx.createOscillator();
+            osc.frequency.setValueAtTime(freq, now);
+
+            switch(currentInstr) {
+                case 'sine': osc.type = 'sine'; break;
+                case 'square': osc.type = 'square'; break;
+                case 'saw': osc.type = 'sawtooth'; break;
+                case 'triangle': osc.type = 'triangle'; break;
+                case 'powerbass':
+                    osc.type = 'sawtooth';
+                    const f = audioCtx.createBiquadFilter();
+                    f.type = 'lowpass'; f.frequency.value = 200;
+                    osc.connect(f); f.connect(g);
+                    break;
+                case 'crystal':
+                    osc.type = 'sine';
+                    const o2 = audioCtx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 3;
+                    const g2 = audioCtx.createGain(); g2.gain.value = 0.05;
+                    o2.connect(g2); g2.connect(g); o2.start(); o2.stop(now + 1);
+                    break;
+                case 'organ':
+                    [1, 2, 0.5].forEach(h => {
+                        const o = audioCtx.createOscillator(); o.frequency.value = freq * h;
+                        const og = audioCtx.createGain(); og.gain.value = 0.08;
+                        o.connect(og); og.connect(g); o.start(); o.stop(now + 0.8);
+                    });
+                    break;
+                case 'acid':
+                    osc.type = 'sawtooth';
+                    const af = audioCtx.createBiquadFilter(); af.type = 'lowpass'; af.Q.value = 18;
+                    af.frequency.exponentialRampToValueAtTime(freq * 12, now + 0.15);
+                    osc.connect(af); af.connect(g);
+                    break;
+                case 'ufo':
+                    osc.type = 'sine'; osc.frequency.exponentialRampToValueAtTime(freq * 0.05, now + 1.2);
+                    break;
+                case 'metallic':
+                    const mod = audioCtx.createOscillator(); const modG = audioCtx.createGain();
+                    mod.frequency.value = freq * 1.6; modG.gain.value = 1200;
+                    mod.connect(modG); modG.connect(osc.frequency); mod.start(); mod.stop(now + 0.4);
+                    break;
+                case 'wind':
+                    const bs = audioCtx.sampleRate, nb = audioCtx.createBuffer(1, bs, bs), out = nb.getChannelData(0);
+                    for (let i = 0; i < bs; i++) out[i] = Math.random() * 2 - 1;
+                    const n = audioCtx.createBufferSource(); n.buffer = nb;
+                    const bpf = audioCtx.createBiquadFilter(); bpf.type = 'bandpass'; bpf.frequency.value = freq;
+                    n.connect(bpf); bpf.connect(g); n.start(); n.stop(now + 1.5);
+                    break;
+                case 'bell':
+                    osc.type = 'sine'; [2, 3, 4.2].forEach(h => {
+                        const o = audioCtx.createOscillator(); o.frequency.value = freq * h;
+                        const og = audioCtx.createGain(); og.gain.value = 0.04;
+                        o.connect(og); og.connect(g); o.start(); o.stop(now + 3);
+                    });
+                    break;
+                default: osc.connect(g);
+            }
+
+            if (currentInstr !== 'powerbass' && currentInstr !== 'acid' && currentInstr !== 'organ' && currentInstr !== 'bell') osc.connect(g);
+            g.gain.setValueAtTime(0, now);
+            g.gain.linearRampToValueAtTime(0.2, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, now + (currentInstr === 'bell' ? 3 : 0.7));
+            osc.start(); osc.stop(now + (currentInstr === 'bell' ? 3 : 0.7));
+        }
+
+        function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+        function startRecordingProcess(type) {
+            initAudio();
+            if (isRecording) {
+                stopRecordingInternal();
+                return;
+            }
+            
+            isRecording = true;
+            audioChunks = [];
+            downloadLink.classList.add('hidden');
+            
+            recorder = new MediaRecorder(streamDest.stream);
+            recorder.ondataavailable = e => audioChunks.push(e.data);
+            recorder.onstop = async () => {
+                convertingStatus.classList.remove('hidden');
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                try {
+                    const buffer = await audioCtx.decodeAudioData(await blob.arrayBuffer());
+                    const mp3Blob = await encodeMp3(buffer);
+                    downloadLink.href = URL.createObjectURL(mp3Blob);
+                    downloadLink.download = `binary_${type}_${Date.now()}.mp3`;
+                    downloadLink.classList.remove('hidden');
+                } catch (e) { console.error(e); }
+                finally { convertingStatus.classList.add('hidden'); }
+            };
+            
+            recorder.start();
+            if (type === 'musical') {
+                recordMusicalBtn.innerText = "DURDUR";
+                startPlayback();
+            } else {
+                recordRawBtn.innerText = "DURDUR";
+                startRawPlayback();
+            }
+        }
+
+        function stopRecordingInternal() {
+            if (recorder && recorder.state !== 'inactive') {
+                recorder.stop();
+            }
+            isRecording = false;
+            recordMusicalBtn.innerText = "Müzikal Kaydet";
+            recordRawBtn.innerText = "Ham Ses Kaydet";
+            stopPlayback();
+            stopRawPlayback();
+        }
+
+        async function encodeMp3(audioBuffer) {
+            const channels = audioBuffer.numberOfChannels, sampleRate = audioBuffer.sampleRate;
+            const encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128);
+            const left = convertTo16Bit(audioBuffer.getChannelData(0));
+            const right = channels > 1 ? convertTo16Bit(audioBuffer.getChannelData(1)) : left;
+            const mp3Data = [], size = 1152;
+            for (let i = 0; i < left.length; i += size) {
+                const l = left.subarray(i, i + size), r = right.subarray(i, i + size);
+                const buf = encoder.encodeBuffer(l, r);
+                if (buf.length > 0) mp3Data.push(buf);
+            }
+            const last = encoder.flush();
+            if (last.length > 0) mp3Data.push(last);
+            return new Blob(mp3Data, { type: 'audio/mp3' });
+        }
+
+        function convertTo16Bit(samples) {
+            const res = new Int16Array(samples.length);
+            for (let i = 0; i < samples.length; i++) {
+                const s = Math.max(-1, Math.min(1, samples[i]));
+                res[i] = s < 0 ? s * 32768 : s * 32767;
+            }
+            return res;
+        }
+    </script>
+</body>
+</html>
